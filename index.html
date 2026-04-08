@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PickFlow — AI-Curated Amazon Picks</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,300;0,700;1,300&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; color: #f0ece4; font-family: 'DM Sans', sans-serif; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    header { border-bottom: 1px solid #1e1e1e; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: rgba(10,10,10,0.97); backdrop-filter: blur(12px); z-index: 100; }
+    .logo { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo span { color: #e8ff47; }
+    .tagline { font-size: 11px; color: #666; margin-top: 2px; }
+    .tag-btn { background: #1a1a1a; border: 1px solid #2a2a2a; color: #e8ff47; font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: monospace; }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+
+    .hero { text-align: center; margin-bottom: 48px; }
+    .hero h1 { font-family: 'Fraunces', serif; font-size: clamp(36px, 6vw, 64px); font-weight: 700; line-height: 1.05; letter-spacing: -2px; }
+    .hero h1 em { font-style: italic; color: #e8ff47; }
+    .hero p { color: #777; font-size: 15px; max-width: 440px; margin: 16px auto 0; }
+
+    .ai-box { background: #111; border: 1px solid #222; border-radius: 14px; padding: 20px; margin-bottom: 48px; }
+    .ai-box label { font-size: 13px; color: #777; display: block; margin-bottom: 10px; }
+    .ai-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ai-row input { flex: 1; min-width: 200px; background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 12px 16px; color: #f0ece4; font-size: 14px; outline: none; font-family: 'DM Sans', sans-serif; }
+    .ai-row input::placeholder { color: #444; }
+    .find-btn { background: #e8ff47; color: #0a0a0a; border: none; border-radius: 8px; padding: 12px 22px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .find-btn:hover { background: #d4eb30; transform: translateY(-1px); }
+    .find-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .ai-status { margin-top: 12px; font-size: 13px; color: #aaa; }
+    .ai-thinking { color: #e8ff47 !important; animation: pulse 1.2s infinite; }
+
+    .filters { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; }
+    .pill { background: #161616; color: #888; border: 1px solid #222; border-radius: 20px; padding: 7px 16px; font-size: 13px; cursor: pointer; font-weight: 500; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .pill:hover, .pill.active { background: #e8ff47; color: #0a0a0a; border-color: #e8ff47; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+
+    .card { background: #111; border: 1px solid #1e1e1e; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; animation: fadeUp 0.4s ease both; }
+    .card-emoji { background: #161616; height: 120px; display: flex; align-items: center; justify-content: center; font-size: 56px; transition: transform 0.3s; }
+    .card:hover .card-emoji { transform: scale(1.04); }
+    .card-body { padding: 16px 18px; flex: 1; display: flex; flex-direction: column; }
+    .card-meta { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .card-cat { font-size: 11px; color: #555; background: #1a1a1a; padding: 3px 8px; border-radius: 4px; }
+    .card-price { font-size: 16px; font-weight: 600; color: #e8ff47; }
+    .card-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 700; margin: 8px 0 6px; line-height: 1.2; }
+    .card-rating { font-size: 12px; color: #666; margin-bottom: 10px; }
+    .card-why { font-size: 12px; color: #888; line-height: 1.5; flex: 1; margin-bottom: 14px; font-style: italic; }
+    .buy-btn { display: block; text-align: center; background: #1e1e1e; color: #f0ece4; border: 1px solid #2a2a2a; border-radius: 8px; padding: 11px; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+    .buy-btn:hover { background: #e8ff47; color: #0a0a0a; transform: translateY(-1px); }
+
+    .revenue { margin-top: 60px; background: #111; border: 1px solid #1e1e1e; border-radius: 14px; padding: 28px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+    .revenue-number { font-family: 'Fraunces', serif; font-size: 28px; color: #e8ff47; }
+    .revenue-label { font-size: 12px; color: #666; margin-top: 4px; }
+    .revenue-text { font-size: 13px; color: #888; line-height: 1.7; }
+    .revenue-text strong { color: #f0ece4; }
+    .revenue-steps { font-size: 12px; color: #888; line-height: 1.8; }
+    .highlight { color: #e8ff47; font-family: monospace; }
+    .disclosure { margin-top: 32px; text-align: center; font-size: 11px; color: #444; padding-bottom: 40px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">PickFlow <span>✦</span></div>
+    <div class="tagline">AI-Curated Amazon Picks</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span style="font-size:12px;color:#555;">Your tag:</span>
+    <button class="tag-btn" id="tagBtn">Novelties12-20</button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Let AI find your<br><em>next $1k/mo</em> product</h1>
+    <p>Tell the AI what niche you want to target — it picks high-converting Amazon products with affiliate links ready to go.</p>
+  </div>
+
+  <div class="ai-box">
+    <label>🤖 Ask AI to find products</label>
+    <div class="ai-row">
+      <input type="text" id="aiInput" placeholder='e.g. "home office under $50" or "gifts for dog lovers"' />
+      <button class="find-btn" id="findBtn">Find Products →</button>
+    </div>
+    <div class="ai-status" id="aiStatus"></div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="revenue">
+    <div>
+      <div class="revenue-number">$1,000/mo</div>
+      <div class="revenue-label">Your revenue goal</div>
+    </div>
+    <div>
+      <div class="revenue-text">
+        At <strong>4% avg commission</strong> and <strong>$40 avg order</strong>, you need ~<strong style="color:#e8ff47;">625 clicks/mo</strong> that convert. That is about 21 clicks/day.
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:#555;margin-bottom:8px;">Next steps:</div>
+      <div class="revenue-steps">
+        1. Sign up at affiliate-program.amazon.com<br>
+        2. Your tag <span class="highlight">Novelties12-20</span> is already set<br>
+        3. Share your store link on social / SEO
+      </div>
+    </div>
+  </div>
+
+  <div class="disclosure">As an Amazon Associate I earn from qualifying purchases.</div>
+</main>
+
+<script>
+  const AFFILIATE_TAG = "Novelties12-20";
+  const CATEGORIES = ["Tech", "Home", "Fitness", "Beauty", "Kitchen", "Books"];
+
+  let products = [
+    { asin: "B0BDHX8Z63", title: "Kindle Paperwhite", price: "$139.99", category: "Tech", emoji: "📖", rating: 4.7, reviews: "94k", why: "Best e-reader for avid readers — glare-free, weeks of battery life." },
+    { asin: "B08N5WRWNW", title: "Echo Dot (5th Gen)", price: "$49.99", category: "Tech", emoji: "🔊", rating: 4.6, reviews: "210k", why: "Top seller every month. Easy upsell for smart home beginners." },
+    { asin: "B07PVCVBN4", title: "Instant Pot Duo", price: "$79.99", category: "Kitchen", emoji: "🍲", rating: 4.7, reviews: "160k", why: "Perennial bestseller — converts easily since everyone knows it." },
+    { asin: "B08B3JKPZ5", title: "Resistance Bands Set", price: "$29.99", category: "Fitness", emoji: "💪", rating: 4.5, reviews: "45k", why: "High search volume, low price = impulse buy with solid commission." },
+    { asin: "B09G9FPHY6", title: "Stanley Quencher Tumbler", price: "$35.00", category: "Home", emoji: "🥤", rating: 4.6, reviews: "78k", why: "Viral product with loyal fans — gifting season spikes sales 3x." },
+    { asin: "B07ZPKN6YR", title: "CeraVe Moisturizing Cream", price: "$18.99", category: "Beauty", emoji: "✨", rating: 4.8, reviews: "120k", why: "Dermatologist-recommended viral hit — repeat purchaser traffic." },
+  ];
+
+  let selectedCategory = "All";
+
+  function buildAffiliateUrl(asin) {
+    return "https://www.amazon.com/dp/" + asin + "?tag=" + AFFILIATE_TAG;
+  }
+
+  function renderFilters() {
+    const container = document.getElementById("filters");
+    container.innerHTML = ["All", ...CATEGORIES].map(cat =>
+      '<button class="pill' + (selectedCategory === cat ? ' active' : '') + '" onclick="filterBy(\'' + cat + '\')">' + cat + '</button>'
+    ).join("");
+  }
+
+  function filterBy(cat) {
+    selectedCategory = cat;
+    renderFilters();
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const container = document.getElementById("grid");
+    const filtered = selectedCategory === "All" ? products : products.filter(p => p.category === selectedCategory);
+    container.innerHTML = filtered.map(function(p, i) {
+      return '<div class="card" style="animation-delay:' + (i * 60) + 'ms">' +
+        '<div class="card-emoji">' + p.emoji + '</div>' +
+        '<div class="card-body">' +
+          '<div class="card-meta">' +
+            '<span class="card-cat">' + p.category + '</span>' +
+            '<span class="card-price">' + p.price + '</span>' +
+          '</div>' +
+          '<div class="card-title">' + p.title + '</div>' +
+          '<div class="card-rating">⭐ ' + p.rating + ' · ' + p.reviews + ' reviews</div>' +
+          '<div class="card-why">"' + p.why + '"</div>' +
+          '<a href="' + buildAffiliateUrl(p.asin) + '" target="_blank" rel="noopener noreferrer" class="buy-btn">View on Amazon →</a>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  async function askAI() {
+    const input = document.getElementById("aiInput");
+    const btn = document.getElementById("findBtn");
+    const status = document.getElementById("aiStatus");
+    const prompt = input.value.trim();
+    if (!prompt) return;
+
+    btn.disabled = true;
+    btn.textContent = "Thinking…";
+    status.className = "ai-status ai-thinking";
+    status.textContent = "AI is researching high-converting products…";
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: "You are an Amazon affiliate marketing expert. When given a niche or goal, suggest 3 specific Amazon products that would earn good commissions. Respond ONLY in this exact JSON format (no markdown, no preamble): {\"products\":[{\"asin\":\"REALVALIDASIN\",\"title\":\"Product Name\",\"price\":\"$XX.XX\",\"category\":\"Category\",\"emoji\":\"emoji\",\"rating\":4.5,\"reviews\":\"50k\",\"why\":\"One sentence on why this converts well\"}]} Use real Amazon ASINs for well-known products. Categories: Tech, Home, Fitness, Beauty, Kitchen, Books.",
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const text = (data.content || []).map(function(b) { return b.text || ""; }).join("");
+      try {
+        const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+        if (parsed.products && parsed.products.length) {
+          products = parsed.products.concat(products).slice(0, 12);
+          renderGrid();
+          status.className = "ai-status";
+          status.textContent = "✅ Added " + parsed.products.length + " AI-picked products for \"" + prompt + "\"";
+        }
+      } catch(e) {
+        status.className = "ai-status";
+        status.textContent = "⚠️ Could not parse AI response. Try a more specific niche.";
+      }
+    } catch(e) {
+      status.className = "ai-status";
+      status.textContent = "⚠️ API error. Check your connection.";
+    }
+
+    btn.disabled = false;
+    btn.textContent = "Find Products →";
+    input.value = "";
+  }
+
+  document.getElementById("findBtn").addEventListener("click", askAI);
+  document.getElementById("aiInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") askAI();
+  });
+  document.getElementById("tagBtn").addEventListener("click", function() {
+    navigator.clipboard.writeText(AFFILIATE_TAG);
+    this.textContent = "Copied!";
+    var btn = this;
+    setTimeout(function() { btn.textContent = AFFILIATE_TAG; }, 2000);
+  });
+
+  renderFilters();
+  renderGrid();
+</script>
+</body>
+</html>
